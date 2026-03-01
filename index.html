@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good Night</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: sans-serif;
+  background: linear-gradient(135deg, #1e3c72, #2a5298, #ff758c);
+  background-size: 400% 400%;
+  animation: skyMove 15s ease infinite;
+}
+
+@keyframes skyMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle 2s infinite alternate;
+}
+
+@keyframes twinkle {
+  from {opacity: 0.3;}
+  to {opacity: 1;}
+}
+
+#puzzle {
+  width: 300px;
+  height: 300px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  z-index: 2;
+}
+
+.piece {
+  background-image: url("1.jpg");
+  background-size: 300px 300px;
+  border-radius: 8px;
+  transition: transform 0.2s;
+}
+
+.piece.selected {
+  outline: 3px solid pink;
+  transform: scale(1.05);
+}
+
+#message {
+  position: absolute;
+  top: 25%;
+  font-size: 28px;
+  color: white;
+  opacity: 0;
+  text-shadow: 0 0 15px pink;
+  transition: opacity 2s;
+  z-index: 3;
+}
+</style>
+</head>
+
+<body>
+
+<div id="message">Chúc Châu ngủ ngon ❤️</div>
+<div id="puzzle"></div>
+<audio id="music" src="1.mp3"></audio>
+
+<script>
+const size = 3;
+const puzzle = document.getElementById("puzzle");
+const message = document.getElementById("message");
+const music = document.getElementById("music");
+
+let pieces = [];
+let selected = null;
+
+// Tạo sao
+for(let i=0;i<100;i++){
+  const star = document.createElement("div");
+  star.classList.add("star");
+  star.style.top = Math.random()*100+"vh";
+  star.style.left = Math.random()*100+"vw";
+  star.style.animationDuration = (Math.random()*2+1)+"s";
+  document.body.appendChild(star);
+}
+
+// Tạo mảng vị trí đúng
+let positions = [];
+for(let i=0;i<size*size;i++){
+  positions.push(i);
+}
+
+// Shuffle
+positions.sort(()=>Math.random()-0.5);
+
+// Tạo mảnh ghép
+for(let i=0;i<size*size;i++){
+  const piece = document.createElement("div");
+  piece.classList.add("piece");
+  piece.dataset.correct = i;
+  piece.dataset.current = positions[i];
+
+  updateBackground(piece);
+  
+  piece.addEventListener("click", ()=>{
+    if(selected === null){
+      selected = piece;
+      piece.classList.add("selected");
+    } else {
+      swapPieces(selected, piece);
+      selected.classList.remove("selected");
+      selected = null;
+      checkWin();
+    }
+  });
+
+  pieces.push(piece);
+  puzzle.appendChild(piece);
+}
+
+function updateBackground(piece){
+  const pos = piece.dataset.current;
+  const x = pos % size;
+  const y = Math.floor(pos / size);
+  piece.style.backgroundPosition = 
+    `-${x*100}px -${y*100}px`;
+}
+
+function swapPieces(p1, p2){
+  let temp = p1.dataset.current;
+  p1.dataset.current = p2.dataset.current;
+  p2.dataset.current = temp;
+  updateBackground(p1);
+  updateBackground(p2);
+  navigator.vibrate?.(50);
+}
+
+function checkWin(){
+  let win = pieces.every(p => 
+    p.dataset.correct === p.dataset.current
+  );
+  if(win){
+    finishGame();
+  }
+}
+
+function finishGame(){
+  message.style.opacity = 1;
+  music.volume = 0;
+  music.play();
+
+  let fade = setInterval(()=>{
+    if(music.volume < 1){
+      music.volume += 0.05;
+    } else {
+      clearInterval(fade);
+    }
+  },200);
+}
+</script>
+
+</body>
+</html>
